@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>113年各縣市遊蕩犬估計數調查結果 - 動物保護資訊網</title>
+    
+    <!-- 引入 Leaflet CSS (地圖用) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <!-- 引入 Chart.js (圖表用) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 引入 GSAP 動畫庫 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #2b7a4b; 
+            --bg-color: #f7f9f8;
+            --text-color: #333;
+        }
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Noto Sans TC', sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+        }
+        /* 導覽列 */
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .logo {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 0.9em;
+        }
+        nav a:hover { text-decoration: underline; }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* 視覺照片區 */
+        .hero-image, .content-image {
+            width: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        .hero-image {
+            height: 400px;
+            margin-bottom: 20px;
+        }
+        .content-image {
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+        .author {
+            text-align: center;
+            font-size: 1em;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .section-box {
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 40px;
+            opacity: 0; /* GSAP 初始隱藏 */
+            transform: translateY(30px);
+        }
+        .section-box h2 {
+            border-left: 5px solid var(--primary-color);
+            padding-left: 15px;
+            color: var(--primary-color);
+        }
+        .analysis-text {
+            background: #f0f7f3;
+            padding: 15px;
+            border-left: 5px solid #5cb85c;
+            margin-top: 15px;
+            border-radius: 4px;
+        }
+        #map {
+            height: 500px;
+            width: 100%;
+            border-radius: 8px;
+            z-index: 1;
+        }
+        .chart-container {
+            position: relative;
+            height: 600px;
+            width: 100%;
+        }
+        
+        /* 頁尾 */
+        footer {
+            background-color: #333;
+            color: #ccc;
+            padding: 40px 20px;
+            text-align: center;
+            font-size: 0.9em;
+            margin-top: 50px;
+        }
+        footer .footer-links a {
+            color: #ccc;
+            margin: 0 10px;
+            text-decoration: none;
+        }
+        footer .footer-links a:hover { color: white; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">動物保護資訊網</div>
+        <nav>
+            <a href="#">首頁</a>
+            <a href="#">我想了解</a>
+            <a href="#">認領養與協尋</a>
+            <a href="#">1959動物保護專線</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <!-- 橫幅流浪狗情境照片 -->
+        <img src="https://images.unsplash.com/photo-1544568100-847a948585b9?auto=format&fit=crop&w=1000&q=80" alt="等待關愛的遊蕩犬" class="hero-image">
+        
+        <h1>113年臺灣各縣市遊蕩犬分析</h1>
+        <div class="author">資料視覺化分析：王祥暐</div>
+
+        <div class="section-box gsap-fade-in">
+            <h2>前言：尊重生命 保護動物</h2>
+            <div class="preface-content">
+                <p>本網頁旨在呈現113年臺灣各縣市遊蕩犬分布狀況。遊蕩犬問題不僅關乎動物生存權益，亦牽動公共衛生與環境安全。透過了解各區域的實際數量與比例，有助於政府與動保團體精準投入資源，推動絕育與收容等源頭管理政策。本網頁數據取自「113年台灣各縣市遊蕩犬分布統計表」，備註說明人口數採內政部112年12月統計資料。期盼此分析能促進理性對話與政策優化。</p>
+            </div>
+        </div>
+
+        <div class="section-box gsap-fade-in">
+            <h2>各縣市遊蕩犬估計數 (互動式地圖)</h2>
+            <div id="map"></div>
+            <!-- 內文流浪狗情境照片 -->
+            <img src="https://images.unsplash.com/photo-1548681528-6a5e45b5cb59?auto=format&fit=crop&w=1000&q=80" alt="街頭上的遊蕩犬" class="content-image">
+            <div class="analysis-text">
+                <strong>關鍵數字分析：</strong><br>
+                113年全國遊蕩犬總計達141,584隻。從分布來看，臺南市以19,990隻居冠，其次為嘉義縣（16,944隻）與高雄市（10,200隻）。數據顯示中南部縣市的數量明顯偏高，為未來推動絕育與收容管理的重點區域。
+            </div>
+        </div>
+
+        <div class="section-box gsap-fade-in">
+            <h2>各縣市每百人遊蕩犬數排序 (互動式橫條圖)</h2>
+            <div class="chart-container">
+                <canvas id="barChart"></canvas>
+            </div>
+            <div class="analysis-text">
+                <strong>關鍵數字分析：</strong><br>
+                改以「每百人遊蕩犬數」檢視，全國平均為0.605隻。臺東縣以高達4.04隻位居第一，嘉義縣3.50隻次之，花蓮與南投亦突破2隻。突顯出人口較不密集的非都會區面臨更高比例的遊蕩犬壓力，迫切需要因地制宜的城鄉動保對策。
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-links">
+            <a href="#">網站資料開放宣告</a> | 
+            <a href="#">隱私權及資訊安全宣告</a> | 
+            <a href="#">網站導覽</a>
+        </div>
+        <p style="margin-top: 20px;">
+            聯絡我們<br>
+            地址：10014 臺北市中正區南海路 37 號<br>
+            電話：(02)2381-2991 | 傳真：(02)2331-0341
+        </p>
+        <p>© 2019. MOA All Rights Reserved. 農業部版權所有</p>
+    </footer>
+
+    <!-- 腳本引入與圖表邏輯 -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        // 【數據已確認與來源113年資料表完全一致】
+        const rawData = [
+            { name: "臺南市", pop: 1859946, estimate: 19990, per100: 1.07, lat: 23.1417, lng: 120.2513 },
+            { name: "嘉義縣", pop: 484560, estimate: 16944, per100: 3.50, lat: 23.4518, lng: 120.2554 },
+            { name: "高雄市", pop: 2737941, estimate: 10200, per100: 0.37, lat: 22.6273, lng: 120.3014 },
+            { name: "屏東縣", pop: 794997, estimate: 10024, per100: 1.26, lat: 22.5519, lng: 120.5487 },
+            { name: "新北市", pop: 4041120, estimate: 9982, per100: 0.25, lat: 25.0112, lng: 121.4653 },
+            { name: "南投縣", pop: 477094, estimate: 9644, per100: 2.02, lat: 23.9609, lng: 120.9718 },
+            { name: "彰化縣", pop: 1239048, estimate: 9313, per100: 0.75, lat: 24.0517, lng: 120.4395 },
+            { name: "臺東縣", pop: 211544, estimate: 8551, per100: 4.04, lat: 22.7583, lng: 121.1444 },
+            { name: "臺中市", pop: 2845909, estimate: 8542, per100: 0.30, lat: 24.1477, lng: 120.6736 },
+            { name: "桃園市", pop: 2317445, estimate: 7893, per100: 0.34, lat: 24.9936, lng: 121.3009 },
+            { name: "苗栗縣", pop: 534575, estimate: 7403, per100: 1.38, lat: 24.5601, lng: 120.8214 },
+            { name: "花蓮縣", pop: 317489, estimate: 6983, per100: 2.20, lat: 23.9871, lng: 121.6015 },
+            { name: "雲林縣", pop: 659468, estimate: 4934, per100: 0.75, lat: 23.7092, lng: 120.4313 },
+            { name: "基隆市", pop: 362255, estimate: 3112, per100: 0.86, lat: 25.1276, lng: 121.7391 },
+            { name: "新竹縣", pop: 589289, estimate: 2396, per100: 0.41, lat: 24.8383, lng: 121.0177 },
+            { name: "臺北市", pop: 2511886, estimate: 1908, per100: 0.08, lat: 25.0329, lng: 121.5654 },
+            { name: "宜蘭縣", pop: 449890, estimate: 1630, per100: 0.36, lat: 24.7021, lng: 121.7377 },
+            { name: "嘉義市", pop: 263584, estimate: 906, per100: 0.34, lat: 23.4800, lng: 120.4491 },
+            { name: "澎湖縣", pop: 107739, estimate: 520, per100: 0.48, lat: 23.5711, lng: 119.5848 },
+            { name: "新竹市", pop: 456475, estimate: 516, per100: 0.11, lat: 24.8138, lng: 120.9675 },
+            { name: "金門縣", pop: 144149, estimate: 167, per100: 0.12, lat: 24.4494, lng: 118.3768 },
+            { name: "連江縣", pop: 14039, estimate: 26, per100: 0.19, lat: 26.1505, lng: 119.9334 }
+        ];
+
+        function getColorByEstimate(est) {
+            if (est >= 15000) return '#d73027'; 
+            if (est >= 8000)  return '#fc8d59'; 
+            if (est >= 3000)  return '#fee08b'; 
+            if (est >= 1000)  return '#d9ef8b'; 
+            return '#91cf60'; 
+        }
+
+        // --- GSAP 進場動畫 ---
+        gsap.registerPlugin(ScrollTrigger);
+        gsap.utils.toArray('.gsap-fade-in').forEach(section => {
+            gsap.to(section, {
+                scrollTrigger: {
+                    trigger: section,
+                    start: "top 85%",
+                    toggleActions: "play none none reverse"
+                },
+                y: 0,
+                opacity: 1,
+                duration: 0.8,
+                ease: "power2.out"
+            });
+        });
+
+        // --- 互動地圖 ---
+        const map = L.map('map').setView([23.7, 120.9], 7);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        rawData.forEach(city => {
+            const color = getColorByEstimate(city.estimate);
+            const circle = L.circleMarker([city.lat, city.lng], {
+                radius: 12,
+                fillColor: color,
+                color: "#333",
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).addTo(map);
+
+            circle.bindPopup(`
+                <div style="font-size:14px;">
+                    <strong>${city.name}</strong><br>
+                    總人口數: ${city.pop.toLocaleString()} 人<br>
+                    遊蕩犬估計數: <span style="color:${color}; font-weight:bold;">${city.estimate.toLocaleString()}</span> 隻<br>
+                    每百人遊蕩犬數: ${city.per100} 隻
+                </div>
+            `);
+        });
+
+        // --- 橫條圖 ---
+        const sortedData = [...rawData].sort((a, b) => b.per100 - a.per100);
+        const ctx = document.getElementById('barChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: sortedData.map(d => d.name),
+                datasets: [{
+                    label: '每百人遊蕩犬數',
+                    data: sortedData.map(d => d.per100),
+                    backgroundColor: sortedData.map(d => getColorByEstimate(d.estimate)),
+                    borderColor: '#777',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y', 
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            afterLabel: function(context) {
+                                const cityData = sortedData[context.dataIndex];
+                                return [
+                                    `遊蕩犬估計數: ${cityData.estimate.toLocaleString()} 隻`,
+                                    `人口數: ${cityData.pop.toLocaleString()} 人`
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
